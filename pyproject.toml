@@ -20,7 +20,10 @@ classifiers = [
 Homepage = "https://github.com/gsmecher/firpm"
 
 [project.optional-dependencies]
-test = ["pytest"]
+# scipy brings its own remez tests, which firpm_tests.py replays. Its last
+# release for 3.9 has no musllinux aarch64 wheel, and building it from source
+# needs Fortran and BLAS, which the wheel-building containers lack.
+test = ["pytest", "scipy; python_version >= '3.10'"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
