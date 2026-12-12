@@ -305,6 +305,9 @@ namespace pm {
             std::vector<double>& D, std::vector<double>& S, std::vector<double>& w,
             std::vector<band_t<double>>& bands);
 
+    template void idealvals<double>(double& D, double& W,
+            double const& xVal, std::vector<band_t<double>>& bands);
+
     /* long double precision */
 
     template void baryweights<long double>(std::vector<long double>& w,
@@ -336,6 +339,9 @@ namespace pm {
             long double& delta, std::vector<long double>& x,
             std::vector<long double>& D, std::vector<long double>& S, std::vector<long double>& w,
             std::vector<band_t<long double>>& bands);
+
+    template void idealvals<long double>(long double& D, long double& W,
+            long double const& xVal, std::vector<band_t<long double>>& bands);
 
 #ifdef HAVE_MPFR
     // The generic template serves mpreal: its worker threads start at the
@@ -369,6 +375,9 @@ namespace pm {
             mpfr::mpreal& delta, std::vector<mpfr::mpreal>& x,
             std::vector<mpfr::mpreal>& D, std::vector<mpfr::mpreal>& S, std::vector<mpfr::mpreal>& w,
             std::vector<band_t<mpfr::mpreal>>& bands);
+
+    template void idealvals<mpfr::mpreal>(mpfr::mpreal& D, mpfr::mpreal& W,
+            mpfr::mpreal const& xVal, std::vector<band_t<mpfr::mpreal>>& bands);
 #endif
 
 } // namespace pm
