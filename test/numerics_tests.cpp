@@ -136,6 +136,16 @@ static std::vector<pm::band_t<T>> partition1_bands()
 // function reaches 1e36, the numerator is below its own rounding floor, and
 // no double evaluation can be accurate: there the value only has to be of
 // the order of the data.
+//
+// The MPFR evaluation is given the double delta, converted exactly, so that
+// the comparison measures comperror()'s own rounding, which is all the bound
+// accounts for.  The double delta carries a relative error of order 1e-11,
+// inherited from the double weights through the conditioning of its sum
+// (about 6e4 here), not from compdelta()'s arithmetic.  Near x = -1, where
+// the error is smallest, the delta term dominates it, and that inherited
+// error alone exceeds the bound several times over, by an amount that
+// depends on how the platform's libm rounds the nodes and the response.
+// compdelta() is checked on its own, against the MPFR delta.
 TEST(barycentric_test, error_matches_mpfr_on_clustered_nodes)
 {
     mpfr::mpreal::set_default_prec(256ul);
@@ -160,6 +170,7 @@ TEST(barycentric_test, error_matches_mpfr_on_clustered_nodes)
     pm::baryweights(wm, xm); pm::compdelta(deltam, wm, xm, cbm); pm::compref(Dm, Sm, xm, cbm);
     ASSERT_LT(std::fabs(delta - deltam.toDouble()), 1e-9 * std::fabs(deltam.toDouble()));
     ASSERT_LT(std::fabs(delta), 1e-30);
+    M deltad = delta;   // the double delta, exactly: see above
 
     const double eps = std::numeric_limits<double>::epsilon();
     std::size_t tight = 0, probes = 0, informative = 0;
@@ -168,7 +179,7 @@ TEST(barycentric_test, error_matches_mpfr_on_clustered_nodes)
             double xv = b.start + (b.stop - b.start) * k / 40.0;
             double err; M errm;
             pm::comperror(err, xv, delta, x, D, S, w, cb);
-            pm::comperror(errm, M(xv), deltam, xm, Dm, Sm, wm, cbm);
+            pm::comperror(errm, M(xv), deltad, xm, Dm, Sm, wm, cbm);
             ++probes;
 
             M Dx, Wx;
@@ -176,7 +187,7 @@ TEST(barycentric_test, error_matches_mpfr_on_clustered_nodes)
             M num = 0, sabs = 0, sden = 0, dabs = 0, cmax = 0;
             for (std::size_t i = 0; i < x.size(); ++i) {
                 M bi = wm[i] / (M(xv) - xm[i]);
-                M ci = (Dm[i] - Dx) + deltam * Sm[i];
+                M ci = (Dm[i] - Dx) + deltad * Sm[i];
                 num += bi * ci;
                 sabs += pm::pmmath::fabs(bi * ci);
                 sden += bi;
@@ -186,7 +197,7 @@ TEST(barycentric_test, error_matches_mpfr_on_clustered_nodes)
             if (!(pm::pmmath::fabs(num) > sabs * (eps * 64))) {
                 // below the numerator's rounding floor: only boundedness
                 if (std::isfinite(err))
-                    ASSERT_LT(std::fabs(err), 1e3 * (Wx * cmax).toDouble()) << "x=" << xv;
+                    EXPECT_LT(std::fabs(err), 1e3 * (Wx * cmax).toDouble()) << "x=" << xv;
                 continue;
             }
             ++informative;
@@ -199,7 +210,7 @@ TEST(barycentric_test, error_matches_mpfr_on_clustered_nodes)
             else
                 // first form: eps * W * sum |l_i (C_i - D)|
                 bound = 64 * eps * (Wx * sabs / pm::pmmath::fabs(sden)).toDouble();
-            ASSERT_LT(std::fabs(err - errm.toDouble()), bound)
+            EXPECT_LT(std::fabs(err - errm.toDouble()), bound)
                 << "x=" << xv << " double=" << err << " mpfr=" << errm.toDouble();
             if (bound < 1e-9 * std::fabs(errm.toDouble()))
                 ++tight;
